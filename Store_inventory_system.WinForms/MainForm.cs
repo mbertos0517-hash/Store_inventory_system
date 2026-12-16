@@ -13,7 +13,15 @@ namespace Store_inventory_system.WinForms
     {
         private readonly IInventoryService _service = null!;
 
+        // Row colours for the stock levels. The swatches in the legend (Designer) use the same two colours.
+        // The "selected" versions are a little stronger so a highlighted row still shows its status.
+        private static readonly Color OutOfStockColor = Color.FromArgb(255, 199, 199);
+        private static readonly Color OutOfStockSelectedColor = Color.FromArgb(255, 168, 168);
+        private static readonly Color LowStockColor = Color.FromArgb(255, 243, 176);
+        private static readonly Color LowStockSelectedColor = Color.FromArgb(255, 228, 110);
+
         private bool _loading;
+        private bool _expiringOnly;
 
         // Used by the Visual Studio Designer only. The app always uses the constructor below.
         public MainForm()
@@ -28,6 +36,13 @@ namespace Store_inventory_system.WinForms
             // Columns are defined in the Designer; don't let the grid generate extra ones.
             gridProducts.AutoGenerateColumns = false;
 
+            // Right-align the headers of the number columns so they line up with their cells.
+            foreach (var column in new[] { colPrice, colStock, colReorder })
+                column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+
+            cboReason.SelectedIndex = 0;
+
+            LoadLookups();
             RefreshGrid();
         }
 
@@ -46,13 +61,35 @@ namespace Store_inventory_system.WinForms
 
         private void btnStockOut_Click(object? sender, EventArgs e) => Run(() => ChangeStock(isStockIn: false));
 
-        private void btnRefresh_Click(object? sender, EventArgs e) => RefreshGrid();
+        private void btnRefresh_Click(object? sender, EventArgs e)
+        {
+            _expiringOnly = false;
+            RefreshGrid();
+        }
+
+        private void btnExpiringSoon_Click(object? sender, EventArgs e)
+        {
+            _expiringOnly = true;
+            RefreshGrid();
+        }
+
+        private void btnHistory_Click(object? sender, EventArgs e) => Run(ShowStockHistory);
 
         private void chkLowOnly_CheckedChanged(object? sender, EventArgs e) => RefreshGrid();
 
+        private void cmbFilterCategory_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!_loading) RefreshGrid();
+        }
+
+        private void cmbFilterSupplier_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!_loading) RefreshGrid();
+        }
+
         private void gridProducts_SelectionChanged(object? sender, EventArgs e) => FillDetailsFromSelection();
 
-        private void gridProducts_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e) => HighlightLowStockRows();
+        private void gridProducts_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e) => HighlightRows();
 
         private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
@@ -64,7 +101,8 @@ namespace Store_inventory_system.WinForms
         private void AddProduct()
         {
             var product = _service.AddProduct(
-                txtName.Text, numPrice.Value, (int)numStock.Value, (int)numReorder.Value);
+                txtName.Text, numPrice.Value, (int)numStock.Value, (int)numReorder.Value,
+                GetComboId(cmbCategory), GetComboId(cmbSupplier), GetExpiration());
 
             RefreshGrid(selectId: product.Id);
             SetStatus($"Added '{product.Name}' (id {product.Id}).");
@@ -75,7 +113,9 @@ namespace Store_inventory_system.WinForms
             var selected = GetSelectedProduct("Select a product in the list to update.");
             if (selected is null) return;
 
-            var updated = _service.UpdateProduct(selected.Id, txtName.Text, numPrice.Value);
+            var updated = _service.UpdateProduct(
+                selected.Id, txtName.Text, numPrice.Value,
+                GetComboId(cmbCategory), GetComboId(cmbSupplier), GetExpiration());
 
             RefreshGrid(selectId: updated.Id);
             SetStatus("Product successfully changed.");
@@ -104,12 +144,31 @@ namespace Store_inventory_system.WinForms
             if (selected is null) return;
 
             int quantity = (int)numQuantity.Value;
+            var reason = GetSelectedReason(isStockIn);
             var updated = isStockIn
-                ? _service.StockIn(selected.Id, quantity)
-                : _service.StockOut(selected.Id, quantity);
+                ? _service.StockIn(selected.Id, quantity, reason)
+                : _service.StockOut(selected.Id, quantity, reason);
 
             RefreshGrid(selectId: updated.Id);
-            SetStatus($"{(isStockIn ? "Added" : "Removed")} {quantity}. '{updated.Name}' now has {updated.StockQuantity} in stock.");
+            SetStatus($"{(isStockIn ? "Added" : "Removed")} {quantity} ({reason}). '{updated.Name}' now has {updated.StockQuantity} in stock.");
+
+            if (updated.StockQuantity <= updated.ReorderLevel)
+                SetStatus(lblStatus.Text + " Low stock - time to reorder!");
+        }
+
+        // The "Default" choice means Restock for Stock in and Sale for Stock out.
+        // Picking a reason that doesn't fit the button (e.g. Return + Stock out) is rejected by the service.
+        private StockTransactionType GetSelectedReason(bool isStockIn) => cboReason.SelectedIndex switch
+        {
+            1 => StockTransactionType.Return,
+            2 => StockTransactionType.Adjustment,
+            _ => isStockIn ? StockTransactionType.Restock : StockTransactionType.Sale
+        };
+
+        private void ShowStockHistory()
+        {
+            using var form = new StockHistoryForm(_service, GetSelectedProduct(null));
+            form.ShowDialog(this);
         }
 
         // Runs a button action; business-rule errors are shown to the user instead of crashing the form.
@@ -130,6 +189,58 @@ namespace Store_inventory_system.WinForms
             }
         }
 
+        // ------------------------------------------------------------ lookup combo helpers
+
+        private void LoadLookups()
+        {
+            _loading = true;
+            try
+            {
+                var categories = _service.GetAllCategories().Select(c => new KeyValuePair<int, string>(c.Id, c.Name)).ToList();
+                var suppliers = _service.GetAllSuppliers().Select(s => new KeyValuePair<int, string>(s.Id, s.Name)).ToList();
+
+                BindCombo(cmbCategory, categories, includeAll: false);
+                BindCombo(cmbSupplier, suppliers, includeAll: false);
+                BindCombo(cmbFilterCategory, categories, includeAll: true);
+                BindCombo(cmbFilterSupplier, suppliers, includeAll: true);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load categories and suppliers:\n\n" + ex.Message, "Store Inventory System",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        private static void BindCombo(ComboBox combo, List<KeyValuePair<int, string>> source, bool includeAll)
+        {
+            var items = new List<KeyValuePair<int, string>>();
+            if (includeAll) items.Add(new KeyValuePair<int, string>(0, "All"));
+            items.AddRange(source);
+
+            combo.DisplayMember = "Value";
+            combo.ValueMember = "Key";
+            combo.DataSource = items;
+            combo.SelectedIndex = items.Count > 0 ? 0 : -1;
+        }
+
+        // Returns the selected id, or null when nothing is selected or "All" (id 0) is selected.
+        private static int? GetComboId(ComboBox combo) =>
+            combo.SelectedValue is int id && id > 0 ? id : null;
+
+        private static void SelectComboId(ComboBox combo, int? id)
+        {
+            if (id.HasValue)
+                combo.SelectedValue = id.Value;
+            else
+                combo.SelectedIndex = -1;
+        }
+
+        private DateTime? GetExpiration() => dtpExpiration.Checked ? dtpExpiration.Value : (DateTime?)null;
+
         // ------------------------------------------------------------ grid helpers
 
         private void RefreshGrid(int? selectId = null)
@@ -139,11 +250,23 @@ namespace Store_inventory_system.WinForms
             _loading = true;
             try
             {
-                IReadOnlyList<Product> products = chkLowOnly.Checked
+                IEnumerable<Product> source = chkLowOnly.Checked
                     ? _service.GetLowStockProducts()
-                    : _service.GetAllProducts();
+                    : _expiringOnly
+                        ? _service.GetProductsExpiringSoon()
+                        : _service.GetAllProducts();
 
-                gridProducts.DataSource = products.ToList();
+                int? categoryId = GetComboId(cmbFilterCategory);
+                int? supplierId = GetComboId(cmbFilterSupplier);
+
+                if (categoryId.HasValue)
+                    source = source.Where(p => p.CategoryId == categoryId.Value);
+                if (supplierId.HasValue)
+                    source = source.Where(p => p.SupplierId == supplierId.Value);
+
+                var products = source.ToList();
+
+                gridProducts.DataSource = products;
                 gridProducts.ClearSelection();
 
                 if (keepId.HasValue)
@@ -159,9 +282,14 @@ namespace Store_inventory_system.WinForms
                     }
                 }
 
+                int outOfStock = products.Count(p => p.StockQuantity == 0);
+                int low = products.Count(p => p.StockQuantity > 0 && p.StockQuantity <= p.ReorderLevel);
+
                 SetStatus(chkLowOnly.Checked
                     ? $"{products.Count} product(s) at or below their reorder level."
-                    : $"{products.Count} product(s).");
+                    : _expiringOnly
+                        ? $"{products.Count} product(s) expiring in the next 7 to 30 days."
+                        : $"{products.Count} product(s). {outOfStock} out of stock, {low} low on stock.");
             }
             catch (Exception ex)
             {
@@ -176,12 +304,36 @@ namespace Store_inventory_system.WinForms
             FillDetailsFromSelection();
         }
 
-        private void HighlightLowStockRows()
+        // Red = expired or out of stock, yellow = expiring within 7 days or at/below the reorder level.
+        private void HighlightRows()
         {
+            var today = DateTime.Today;
+
             foreach (DataGridViewRow row in gridProducts.Rows)
             {
-                bool low = row.DataBoundItem is Product p && p.StockQuantity <= p.ReorderLevel;
-                row.DefaultCellStyle.BackColor = low ? Color.MistyRose : SystemColors.Window;
+                // Color.Empty means "use the grid's default colours".
+                var back = Color.Empty;
+                var selectedBack = Color.Empty;
+
+                if (row.DataBoundItem is Product p)
+                {
+                    bool expired = p.ExpirationDate.HasValue && p.ExpirationDate.Value.Date < today;
+                    bool expiringSoon = p.ExpirationDate.HasValue && !expired && p.ExpirationDate.Value.Date <= today.AddDays(7);
+
+                    if (expired || p.StockQuantity == 0)
+                    {
+                        back = OutOfStockColor;
+                        selectedBack = OutOfStockSelectedColor;
+                    }
+                    else if (expiringSoon || p.StockQuantity <= p.ReorderLevel)
+                    {
+                        back = LowStockColor;
+                        selectedBack = LowStockSelectedColor;
+                    }
+                }
+
+                row.DefaultCellStyle.BackColor = back;
+                row.DefaultCellStyle.SelectionBackColor = selectedBack;
             }
         }
 
@@ -206,6 +358,19 @@ namespace Store_inventory_system.WinForms
             numPrice.Value = Math.Min(selected.Price, numPrice.Maximum);
             numStock.Value = Math.Min(selected.StockQuantity, (int)numStock.Maximum);
             numReorder.Value = Math.Min(selected.ReorderLevel, (int)numReorder.Maximum);
+
+            SelectComboId(cmbCategory, selected.CategoryId);
+            SelectComboId(cmbSupplier, selected.SupplierId);
+
+            if (selected.ExpirationDate.HasValue)
+            {
+                dtpExpiration.Value = selected.ExpirationDate.Value;
+                dtpExpiration.Checked = true;
+            }
+            else
+            {
+                dtpExpiration.Checked = false;
+            }
         }
 
         private void ClearDetails()
@@ -215,6 +380,9 @@ namespace Store_inventory_system.WinForms
             numPrice.Value = 0;
             numStock.Value = 0;
             numReorder.Value = 10;
+            cmbCategory.SelectedIndex = cmbCategory.Items.Count > 0 ? 0 : -1;
+            cmbSupplier.SelectedIndex = cmbSupplier.Items.Count > 0 ? 0 : -1;
+            dtpExpiration.Checked = false;
             txtName.Focus();
         }
 

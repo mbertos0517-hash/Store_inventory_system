@@ -13,12 +13,15 @@ namespace Store_inventory_system
             // The database "store_inventory" is created automatically if it doesn't exist.
             string connectionString =
                 Environment.GetEnvironmentVariable("STORE_INVENTORY_DB")
-                ?? "Server=localhost;Port=3306;Database=store_inventory;User ID=root;Password=;";
+                ?? "Server=localhost;Port=3306;Database=store_inventory;User ID=root;Password=;AllowUserVariables=True;";
 
             IInventoryService service;
             try
             {
-                service = new InventoryService(new MySqlProductRepository(connectionString));
+                service = new InventoryService(
+                    new MySqlProductRepository(connectionString),
+                    new MySqlCategoryRepository(connectionString),
+                    new MySqlSupplierRepository(connectionString));
             }
             catch (Exception ex)
             {
@@ -38,7 +41,8 @@ namespace Store_inventory_system
                 Console.WriteLine("3. Stock in / Stock out");
                 Console.WriteLine("4. Low stock report");
                 Console.WriteLine("5. Delete Product");
-                Console.WriteLine("6. Save and exit");
+                Console.WriteLine("6. Stock history");
+                Console.WriteLine("7. Save and exit");
 
                 int choice = ReadInt("Choose an option: ");
 
@@ -51,7 +55,8 @@ namespace Store_inventory_system
                         case 3: ChangeStock(service); break;
                         case 4: LowStockReport(service); break;
                         case 5: DeleteProduct(service); break;
-                        case 6:
+                        case 6: StockHistory(service); break;
+                        case 7:
                             service.SaveChanges();
                             Console.WriteLine("Saved. Goodbye!");
                             running = false;
@@ -107,14 +112,57 @@ namespace Store_inventory_system
             var product = ChooseProduct(service, $"Choose a product You want to {verb}:");
             if (product is null) return;
 
+            var reason = ChooseReason(isAdd: action == 1);
             int quantity = ReadInt("Enter quantity: ");
 
             var updated = action == 1
-                ? service.StockIn(product.Id, quantity)
-                : service.StockOut(product.Id, quantity);
+                ? service.StockIn(product.Id, quantity, reason)
+                : service.StockOut(product.Id, quantity, reason);
 
             Console.WriteLine(action == 1 ? "added successfully" : "removed successfully");
             Console.WriteLine($"'{updated.Name}' now has {updated.StockQuantity} in stock.");
+
+            if (updated.StockQuantity <= updated.ReorderLevel)
+                Console.WriteLine($"Warning: low stock! (reorder level: {updated.ReorderLevel})");
+        }
+
+        // Asks why the stock is changing; only reasons that make sense for the direction are offered.
+        static StockTransactionType ChooseReason(bool isAdd)
+        {
+            var options = isAdd
+                ? new[] { StockTransactionType.Restock, StockTransactionType.Return, StockTransactionType.Adjustment }
+                : new[] { StockTransactionType.Sale, StockTransactionType.Adjustment };
+
+            Console.WriteLine("Reason:");
+            for (int i = 0; i < options.Length; i++)
+                Console.WriteLine($"{i + 1}. {options[i]}");
+
+            while (true)
+            {
+                int choice = ReadInt("Choose a reason: ");
+                if (choice >= 1 && choice <= options.Length)
+                    return options[choice - 1];
+                Console.WriteLine("Invalid option.");
+            }
+        }
+
+        static void StockHistory(IInventoryService service)
+        {
+            int productId = ReadInt("Enter product number (0 for all products): ");
+            var entries = service.GetStockTransactions(productId == 0 ? null : productId, limit: 50);
+
+            Console.WriteLine("Stock history (latest 50, newest first)");
+            if (entries.Count == 0)
+            {
+                Console.WriteLine("No stock movements recorded.");
+                return;
+            }
+
+            foreach (var t in entries)
+            {
+                Console.WriteLine(
+                    $"{t.Timestamp.ToLocalTime():yyyy-MM-dd HH:mm} | {t.ProductName} | {t.Type} | {t.QuantityChanged:+#,0;-#,0}");
+            }
         }
 
         static void DeleteProduct(IInventoryService service)

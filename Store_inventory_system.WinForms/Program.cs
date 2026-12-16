@@ -14,12 +14,15 @@ namespace Store_inventory_system.WinForms
             // The database "store_inventory" is created automatically if it doesn't exist.
             string connectionString =
                 Environment.GetEnvironmentVariable("STORE_INVENTORY_DB")
-                ?? "Server=localhost;Port=3306;Database=store_inventory;User ID=root;Password=;";
+                ?? "Server=localhost;Port=3306;Database=store_inventory;User ID=root;Password=;AllowUserVariables=True;";
 
             IInventoryService service;
             try
             {
-                service = new InventoryService(new MySqlProductRepository(connectionString));
+                service = new InventoryService(
+                    new MySqlProductRepository(connectionString),
+                    new MySqlCategoryRepository(connectionString),
+                    new MySqlSupplierRepository(connectionString));
             }
             catch (Exception ex)
             {
