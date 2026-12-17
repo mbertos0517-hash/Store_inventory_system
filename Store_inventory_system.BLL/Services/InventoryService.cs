@@ -1,3 +1,4 @@
+using System.Text;
 using Store_inventory_system.BLL.Exceptions;
 using Store_inventory_system.DLL.Models;
 using Store_inventory_system.DLL.Repositories;
@@ -63,7 +64,6 @@ namespace Store_inventory_system.BLL.Services
                 ExpirationDate = expiryDate?.Date
             };
 
-            // Opening stock counts as a restock, so the log explains where the first units came from.
             var openingEntry = stockQuantity > 0
                 ? NewTransaction(product, StockTransactionType.Restock, stockQuantity)
                 : null;
@@ -105,9 +105,8 @@ namespace Store_inventory_system.BLL.Services
         /// <summary>Removes a product permanently and returns the product that was removed.</summary>
         public Product DeleteProduct(int id)
         {
-            var product = GetProduct(id); // throws if the product doesn't exist
+            var product = GetProduct(id);
 
-            // Whatever stock was left disappears with the product, so record that as an adjustment.
             var entry = product.StockQuantity > 0
                 ? NewTransaction(product, StockTransactionType.Adjustment, -product.StockQuantity)
                 : null;
@@ -162,7 +161,7 @@ namespace Store_inventory_system.BLL.Services
 
         public IReadOnlyList<Product> GetProductsByCategory(int categoryId)
         {
-            GetCategory(categoryId); // throws if the category doesn't exist
+            GetCategory(categoryId);
 
             return _repository.GetAll()
                               .Where(p => p.CategoryId == categoryId)
@@ -172,7 +171,7 @@ namespace Store_inventory_system.BLL.Services
 
         public IReadOnlyList<Product> GetProductsBySupplier(int supplierId)
         {
-            GetSupplier(supplierId); // throws if the supplier doesn't exist
+            GetSupplier(supplierId);
 
             return _repository.GetAll()
                               .Where(p => p.SupplierId == supplierId)
@@ -286,9 +285,93 @@ namespace Store_inventory_system.BLL.Services
             return _repository.GetTransactions(productId, limit);
         }
 
+        public InventoryValuationSummary GetInventorySummary()
+        {
+            var products = GetAllProducts();
+            var expiring = GetProductsExpiringSoon();
+
+            return new InventoryValuationSummary
+            {
+                TotalProducts = products.Count,
+                TotalUnitsInStock = products.Sum(p => p.StockQuantity),
+                TotalInventoryValue = products.Sum(p => p.Price * p.StockQuantity),
+                LowStockCount = products.Count(p => p.StockQuantity > 0 && p.StockQuantity <= p.ReorderLevel),
+                OutOfStockCount = products.Count(p => p.StockQuantity == 0),
+                ExpiringSoonCount = expiring.Count
+            };
+        }
+
+        public void ExportProductsToCsv(string filePath, bool lowStockOnly = false)
+        {
+            var products = lowStockOnly
+                ? GetLowStockProducts()
+                : GetAllProducts();
+
+            var categories = GetAllCategories().ToDictionary(c => c.Id, c => c.Name);
+            var suppliers = GetAllSuppliers().ToDictionary(s => s.Id, s => s.Name);
+
+            var sb = new StringBuilder();
+            sb.AppendLine("Id,Name,Price,StockQuantity,ReorderLevel,Category,Supplier,ExpirationDate,IsLowStock");
+
+            foreach (var p in products)
+            {
+                string categoryName = p.CategoryId.HasValue && categories.TryGetValue(p.CategoryId.Value, out var cName)
+                    ? cName
+                    : string.Empty;
+                string supplierName = p.SupplierId.HasValue && suppliers.TryGetValue(p.SupplierId.Value, out var sName)
+                    ? sName
+                    : string.Empty;
+                string expiration = p.ExpirationDate?.ToString("yyyy-MM-dd") ?? string.Empty;
+                bool isLow = p.StockQuantity <= p.ReorderLevel;
+
+                sb.AppendLine(string.Join(",",
+                    p.Id,
+                    EscapeCsv(p.Name),
+                    p.Price.ToString("F2"),
+                    p.StockQuantity,
+                    p.ReorderLevel,
+                    EscapeCsv(categoryName),
+                    EscapeCsv(supplierName),
+                    expiration,
+                    isLow ? "YES" : "NO"
+                ));
+            }
+
+            File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
+        }
+
+        public void ExportStockHistoryToCsv(string filePath, int? productId = null)
+        {
+            var transactions = GetStockTransactions(productId, limit: null);
+
+            var sb = new StringBuilder();
+            sb.AppendLine("TransactionId,ProductId,ProductName,Type,QuantityChanged,Timestamp");
+
+            foreach (var t in transactions)
+            {
+                sb.AppendLine(string.Join(",",
+                    t.TransactionId,
+                    t.ProductId,
+                    EscapeCsv(t.ProductName),
+                    t.Type,
+                    t.QuantityChanged,
+                    t.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                ));
+            }
+
+            File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
+        }
+
+        private static string EscapeCsv(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
+                return $"\"{value.Replace("\"", "\"\"")}\"";
+            return value;
+        }
+
         public void SaveChanges() => _repository.Save();
 
-        // quantityChanged is positive for stock added and negative for stock removed.
         private static StockTransaction NewTransaction(Product product, StockTransactionType type, int quantityChanged) =>
             new()
             {
@@ -299,8 +382,6 @@ namespace Store_inventory_system.BLL.Services
                 Timestamp = DateTime.UtcNow
             };
 
-        // Restock and Return only make sense when stock goes up, Sale only when it goes down;
-        // Adjustment can go either way.
         private static void EnsureTypeFitsDirection(StockTransactionType type, bool isIncrease)
         {
             if (!Enum.IsDefined(type))

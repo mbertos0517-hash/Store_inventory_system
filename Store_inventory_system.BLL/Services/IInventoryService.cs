@@ -55,6 +55,11 @@ namespace Store_inventory_system.BLL.Services
         /// <summary>Stock movement log, newest first. Pass a productId to see one product only.</summary>
         IReadOnlyList<StockTransaction> GetStockTransactions(int? productId = null, int? limit = null);
 
+        InventoryValuationSummary GetInventorySummary();
+
+        void ExportProductsToCsv(string filePath, bool lowStockOnly = false);
+        void ExportStockHistoryToCsv(string filePath, int? productId = null);
+
         void SaveChanges();
     }
 }

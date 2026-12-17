@@ -40,6 +40,7 @@ namespace Store_inventory_system.WinForms
             panelTop = new System.Windows.Forms.Panel();
             chkSelectedOnly = new System.Windows.Forms.CheckBox();
             lblSummary = new System.Windows.Forms.Label();
+            btnExportHistoryCsv = new System.Windows.Forms.Button();
             cardGrid.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)gridHistory).BeginInit();
             panelTop.SuspendLayout();
@@ -136,6 +137,7 @@ namespace Store_inventory_system.WinForms
             // 
             panelTop.Controls.Add(chkSelectedOnly);
             panelTop.Controls.Add(lblSummary);
+            panelTop.Controls.Add(btnExportHistoryCsv);
             panelTop.Dock = System.Windows.Forms.DockStyle.Top;
             panelTop.Location = new System.Drawing.Point(16, 16);
             panelTop.Name = "panelTop";
@@ -159,11 +161,30 @@ namespace Store_inventory_system.WinForms
             // 
             lblSummary.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
             lblSummary.ForeColor = System.Drawing.Color.FromArgb(91, 102, 114);
-            lblSummary.Location = new System.Drawing.Point(358, 7);
+            lblSummary.Location = new System.Drawing.Point(248, 7);
             lblSummary.Name = "lblSummary";
             lblSummary.Size = new System.Drawing.Size(250, 17);
             lblSummary.TabIndex = 1;
             lblSummary.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // btnExportHistoryCsv
+            // 
+            btnExportHistoryCsv.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnExportHistoryCsv.BackColor = System.Drawing.Color.White;
+            btnExportHistoryCsv.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnExportHistoryCsv.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 210, 217);
+            btnExportHistoryCsv.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(226, 231, 235);
+            btnExportHistoryCsv.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(243, 245, 247);
+            btnExportHistoryCsv.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnExportHistoryCsv.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            btnExportHistoryCsv.ForeColor = System.Drawing.Color.FromArgb(31, 42, 55);
+            btnExportHistoryCsv.Location = new System.Drawing.Point(508, 2);
+            btnExportHistoryCsv.Name = "btnExportHistoryCsv";
+            btnExportHistoryCsv.Size = new System.Drawing.Size(100, 28);
+            btnExportHistoryCsv.TabIndex = 2;
+            btnExportHistoryCsv.Text = "Export CSV";
+            btnExportHistoryCsv.UseVisualStyleBackColor = false;
+            btnExportHistoryCsv.Click += btnExportHistoryCsv_Click;
             // 
             // StockHistoryForm
             // 
@@ -199,5 +220,6 @@ namespace Store_inventory_system.WinForms
         private System.Windows.Forms.Panel panelTop;
         private System.Windows.Forms.CheckBox chkSelectedOnly;
         private System.Windows.Forms.Label lblSummary;
+        private System.Windows.Forms.Button btnExportHistoryCsv;
     }
 }

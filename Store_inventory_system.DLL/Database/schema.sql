@@ -102,8 +102,6 @@ WHERE  StockQuantity <= ReorderLevel
 ORDER  BY StockQuantity;
 
 -- Stock movement / audit log: one row for every change to a product's stock.
--- There is deliberately no foreign key to Products: the history must survive when a product
--- is deleted, so the product's name is copied into each row.
 CREATE TABLE IF NOT EXISTS stock_transactions (
     TransactionId   INT           NOT NULL AUTO_INCREMENT,
     ProductId       INT           NOT NULL,
@@ -116,3 +114,23 @@ CREATE TABLE IF NOT EXISTS stock_transactions (
     KEY IX_StockTransactions_Product (ProductId, `Timestamp`),
     KEY IX_StockTransactions_Timestamp (`Timestamp`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- User accounts for login & role-based access (Admin / Staff).
+-- Passwords are stored as SHA-256 hex hashes, never plain text.
+CREATE TABLE IF NOT EXISTS Users (
+    Id           INT                NOT NULL AUTO_INCREMENT,
+    Username     VARCHAR(50)        NOT NULL,
+    PasswordHash VARCHAR(128)       NOT NULL,
+    Role         ENUM('Admin', 'Staff') NOT NULL DEFAULT 'Staff',
+    CreatedAt    DATETIME           NOT NULL DEFAULT (UTC_TIMESTAMP()),
+    CONSTRAINT PK_Users PRIMARY KEY (Id),
+    CONSTRAINT UQ_Users_Username UNIQUE (Username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Default accounts created on first run (if they don't already exist):
+--   admin / admin123  (Role: Admin)
+--   staff / staff123  (Role: Staff)
+INSERT IGNORE INTO Users (Username, PasswordHash, Role)
+VALUES
+    ('admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'Admin'),
+    ('staff', '10176e7b7b24d317acfcf8d2064cfd2f24e154f7b5a96603077d5ef813d6a6b6', 'Staff');

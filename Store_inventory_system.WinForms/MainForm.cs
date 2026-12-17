@@ -4,17 +4,11 @@ using Store_inventory_system.DLL.Models;
 
 namespace Store_inventory_system.WinForms
 {
-    /// <summary>
-    /// Main window. Contains no business rules: everything goes through IInventoryService.
-    /// The layout lives in MainForm.Designer.cs - open MainForm.cs in the Designer tab
-    /// (double-click it in Solution Explorer) to edit it visually.
-    /// </summary>
     public partial class MainForm : Form
     {
         private readonly IInventoryService _service = null!;
+        private readonly User? _currentUser;
 
-        // Row colours for the stock levels. The swatches in the legend (Designer) use the same two colours.
-        // The "selected" versions are a little stronger so a highlighted row still shows its status.
         private static readonly Color OutOfStockColor = Color.FromArgb(255, 199, 199);
         private static readonly Color OutOfStockSelectedColor = Color.FromArgb(255, 168, 168);
         private static readonly Color LowStockColor = Color.FromArgb(255, 243, 176);
@@ -23,20 +17,27 @@ namespace Store_inventory_system.WinForms
         private bool _loading;
         private bool _expiringOnly;
 
-        // Used by the Visual Studio Designer only. The app always uses the constructor below.
         public MainForm()
         {
             InitializeComponent();
         }
 
-        public MainForm(IInventoryService service) : this()
+        public MainForm(IInventoryService service, User? currentUser = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
+            _currentUser = currentUser;
 
-            // Columns are defined in the Designer; don't let the grid generate extra ones.
+            if (_currentUser is not null)
+            {
+                Text = $"Store Inventory System ({_currentUser.Username} - {_currentUser.Role})";
+                if (_currentUser.Role == UserRole.Staff)
+                {
+                    btnDelete.Enabled = false;
+                    btnExportCsv.Enabled = false;
+                }
+            }
+
             gridProducts.AutoGenerateColumns = false;
-
-            // Right-align the headers of the number columns so they line up with their cells.
             foreach (var column in new[] { colPrice, colStock, colReorder })
                 column.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
 
@@ -46,19 +47,11 @@ namespace Store_inventory_system.WinForms
             RefreshGrid();
         }
 
-        // ------------------------------------------------------------ event handlers
-        // These are wired up in the Designer (select a control > Properties > lightning bolt).
-
         private void btnAdd_Click(object? sender, EventArgs e) => Run(AddProduct);
-
         private void btnUpdate_Click(object? sender, EventArgs e) => Run(UpdateProduct);
-
         private void btnClear_Click(object? sender, EventArgs e) => ClearDetails();
-
         private void btnDelete_Click(object? sender, EventArgs e) => Run(DeleteProduct);
-
         private void btnStockIn_Click(object? sender, EventArgs e) => Run(() => ChangeStock(isStockIn: true));
-
         private void btnStockOut_Click(object? sender, EventArgs e) => Run(() => ChangeStock(isStockIn: false));
 
         private void btnRefresh_Click(object? sender, EventArgs e)
@@ -74,6 +67,13 @@ namespace Store_inventory_system.WinForms
         }
 
         private void btnHistory_Click(object? sender, EventArgs e) => Run(ShowStockHistory);
+        private void btnExportCsv_Click(object? sender, EventArgs e) => Run(ExportProductsCsv);
+
+        private void btnDashboard_Click(object? sender, EventArgs e)
+        {
+            using var dashboard = new DashboardForm(_service);
+            dashboard.ShowDialog(this);
+        }
 
         private void chkLowOnly_CheckedChanged(object? sender, EventArgs e) => RefreshGrid();
 
@@ -88,15 +88,12 @@ namespace Store_inventory_system.WinForms
         }
 
         private void gridProducts_SelectionChanged(object? sender, EventArgs e) => FillDetailsFromSelection();
-
         private void gridProducts_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e) => HighlightRows();
 
         private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
-            try { _service.SaveChanges(); } catch { /* nothing useful to do while closing */ }
+            try { _service.SaveChanges(); } catch { }
         }
-
-        // ------------------------------------------------------------ actions
 
         private void AddProduct()
         {
@@ -156,8 +153,24 @@ namespace Store_inventory_system.WinForms
                 SetStatus(lblStatus.Text + " Low stock - time to reorder!");
         }
 
-        // The "Default" choice means Restock for Stock in and Sale for Stock out.
-        // Picking a reason that doesn't fit the button (e.g. Return + Stock out) is rejected by the service.
+        private void ExportProductsCsv()
+        {
+            bool lowStockOnly = chkLowOnly.Checked;
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "CSV files (*.csv)|*.csv",
+                Title = lowStockOnly ? "Export Low-Stock Products" : "Export All Products",
+                FileName = lowStockOnly
+                    ? $"low_stock_products_{DateTime.Now:yyyyMMdd}.csv"
+                    : $"inventory_products_{DateTime.Now:yyyyMMdd}.csv"
+            };
+
+            if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+            _service.ExportProductsToCsv(sfd.FileName, lowStockOnly);
+            SetStatus($"Exported {(lowStockOnly ? "low-stock " : "")}products to '{Path.GetFileName(sfd.FileName)}'.");
+        }
+
         private StockTransactionType GetSelectedReason(bool isStockIn) => cboReason.SelectedIndex switch
         {
             1 => StockTransactionType.Return,
@@ -171,7 +184,6 @@ namespace Store_inventory_system.WinForms
             form.ShowDialog(this);
         }
 
-        // Runs a button action; business-rule errors are shown to the user instead of crashing the form.
         private void Run(Action action)
         {
             try
@@ -188,8 +200,6 @@ namespace Store_inventory_system.WinForms
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-
-        // ------------------------------------------------------------ lookup combo helpers
 
         private void LoadLookups()
         {
@@ -227,7 +237,6 @@ namespace Store_inventory_system.WinForms
             combo.SelectedIndex = items.Count > 0 ? 0 : -1;
         }
 
-        // Returns the selected id, or null when nothing is selected or "All" (id 0) is selected.
         private static int? GetComboId(ComboBox combo) =>
             combo.SelectedValue is int id && id > 0 ? id : null;
 
@@ -240,8 +249,6 @@ namespace Store_inventory_system.WinForms
         }
 
         private DateTime? GetExpiration() => dtpExpiration.Checked ? dtpExpiration.Value : (DateTime?)null;
-
-        // ------------------------------------------------------------ grid helpers
 
         private void RefreshGrid(int? selectId = null)
         {
@@ -304,14 +311,12 @@ namespace Store_inventory_system.WinForms
             FillDetailsFromSelection();
         }
 
-        // Red = expired or out of stock, yellow = expiring within 7 days or at/below the reorder level.
         private void HighlightRows()
         {
             var today = DateTime.Today;
 
             foreach (DataGridViewRow row in gridProducts.Rows)
             {
-                // Color.Empty means "use the grid's default colours".
                 var back = Color.Empty;
                 var selectedBack = Color.Empty;
 

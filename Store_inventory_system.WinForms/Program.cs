@@ -17,12 +17,15 @@ namespace Store_inventory_system.WinForms
                 ?? "Server=localhost;Port=3306;Database=store_inventory;User ID=root;Password=;AllowUserVariables=True;";
 
             IInventoryService service;
+            IAuthService authService;
             try
             {
                 service = new InventoryService(
                     new MySqlProductRepository(connectionString),
                     new MySqlCategoryRepository(connectionString),
                     new MySqlSupplierRepository(connectionString));
+
+                authService = new AuthService(new MySqlUserRepository(connectionString));
             }
             catch (Exception ex)
             {
@@ -34,7 +37,12 @@ namespace Store_inventory_system.WinForms
                 return;
             }
 
-            Application.Run(new MainForm(service));
+            // Show login screen first
+            using var loginForm = new LoginForm(authService);
+            if (loginForm.ShowDialog() != DialogResult.OK || loginForm.AuthenticatedUser is null)
+                return;
+
+            Application.Run(new MainForm(service, loginForm.AuthenticatedUser));
         }
     }
 }

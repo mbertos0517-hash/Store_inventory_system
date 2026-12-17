@@ -51,6 +51,32 @@ namespace Store_inventory_system.WinForms
             if (!_starting) LoadHistory();
         }
 
+        private void btnExportHistoryCsv_Click(object? sender, EventArgs e)
+        {
+            int? productId = _product is not null && chkSelectedOnly.Checked ? _product.Id : null;
+            string suffix = productId.HasValue ? $"product_{productId.Value}" : "all";
+
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "CSV files (*.csv)|*.csv",
+                Title = "Export Stock History",
+                FileName = $"stock_history_{suffix}_{DateTime.Now:yyyyMMdd}.csv"
+            };
+
+            if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                _service.ExportStockHistoryToCsv(sfd.FileName, productId);
+                lblSummary.Text = $"Exported history to '{Path.GetFileName(sfd.FileName)}'.";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not export stock history:\n\n" + ex.Message, "Store Inventory System",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         private void LoadHistory()
         {
             int? productId = _product is not null && chkSelectedOnly.Checked ? _product.Id : null;
