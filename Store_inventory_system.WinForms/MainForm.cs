@@ -17,6 +17,8 @@ namespace Store_inventory_system.WinForms
 
         private bool _loading;
         private bool _expiringOnly;
+        private Dictionary<int, string> _categoryNames = new();
+        private Dictionary<int, string> _supplierNames = new();
         public bool IsLoggedOut { get; private set; }
 
         public MainForm()
@@ -162,6 +164,28 @@ namespace Store_inventory_system.WinForms
         private void gridProducts_SelectionChanged(object? sender, EventArgs e) => FillDetailsFromSelection();
         private void gridProducts_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e) => HighlightRows();
 
+        private void gridProducts_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || gridProducts.Rows[e.RowIndex].DataBoundItem is not Product p)
+                return;
+
+            var col = gridProducts.Columns[e.ColumnIndex];
+            if (col == colCategory)
+            {
+                e.Value = p.CategoryId.HasValue && _categoryNames.TryGetValue(p.CategoryId.Value, out var catName)
+                    ? catName
+                    : "—";
+                e.FormattingApplied = true;
+            }
+            else if (col == colSupplier)
+            {
+                e.Value = p.SupplierId.HasValue && _supplierNames.TryGetValue(p.SupplierId.Value, out var supName)
+                    ? supName
+                    : "—";
+                e.FormattingApplied = true;
+            }
+        }
+
         private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
             try { _service.SaveChanges(); } catch { }
@@ -280,6 +304,9 @@ namespace Store_inventory_system.WinForms
             {
                 var categories = _service.GetAllCategories().Select(c => new KeyValuePair<int, string>(c.Id, c.Name)).ToList();
                 var suppliers = _service.GetAllSuppliers().Select(s => new KeyValuePair<int, string>(s.Id, s.Name)).ToList();
+
+                _categoryNames = categories.ToDictionary(c => c.Key, c => c.Value);
+                _supplierNames = suppliers.ToDictionary(s => s.Key, s => s.Value);
 
                 BindCombo(cmbCategory, categories, includeAll: false);
                 BindCombo(cmbSupplier, suppliers, includeAll: false);

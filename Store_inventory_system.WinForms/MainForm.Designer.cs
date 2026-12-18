@@ -63,6 +63,8 @@ namespace Store_inventory_system.WinForms
             gridProducts = new System.Windows.Forms.DataGridView();
             colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
             colName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            colCategory = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            colSupplier = new System.Windows.Forms.DataGridViewTextBoxColumn();
             colPrice = new System.Windows.Forms.DataGridViewTextBoxColumn();
             colStock = new System.Windows.Forms.DataGridViewTextBoxColumn();
             colReorder = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -311,7 +313,7 @@ namespace Store_inventory_system.WinForms
             gridProducts.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             gridProducts.ColumnHeadersHeight = 40;
             gridProducts.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            gridProducts.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] { colId, colName, colPrice, colStock, colReorder });
+            gridProducts.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] { colId, colName, colCategory, colSupplier, colPrice, colStock, colReorder });
             dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle2.BackColor = System.Drawing.Color.White;
             dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(31, 42, 55);
@@ -332,6 +334,7 @@ namespace Store_inventory_system.WinForms
             gridProducts.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             gridProducts.Size = new System.Drawing.Size(688, 456);
             gridProducts.TabIndex = 0;
+            gridProducts.CellFormatting += gridProducts_CellFormatting;
             gridProducts.DataBindingComplete += gridProducts_DataBindingComplete;
             gridProducts.SelectionChanged += gridProducts_SelectionChanged;
             // 
@@ -346,10 +349,24 @@ namespace Store_inventory_system.WinForms
             // colName
             // 
             colName.DataPropertyName = "Name";
-            colName.FillWeight = 40F;
+            colName.FillWeight = 28F;
             colName.HeaderText = "Product";
             colName.Name = "colName";
             colName.ReadOnly = true;
+            // 
+            // colCategory
+            // 
+            colCategory.FillWeight = 18F;
+            colCategory.HeaderText = "Category";
+            colCategory.Name = "colCategory";
+            colCategory.ReadOnly = true;
+            // 
+            // colSupplier
+            // 
+            colSupplier.FillWeight = 18F;
+            colSupplier.HeaderText = "Supplier";
+            colSupplier.Name = "colSupplier";
+            colSupplier.ReadOnly = true;
             // 
             // colPrice
             // 
@@ -357,7 +374,7 @@ namespace Store_inventory_system.WinForms
             dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
             dataGridViewCellStyle3.Format = "N2";
             colPrice.DefaultCellStyle = dataGridViewCellStyle3;
-            colPrice.FillWeight = 20F;
+            colPrice.FillWeight = 14F;
             colPrice.HeaderText = "Price";
             colPrice.Name = "colPrice";
             colPrice.ReadOnly = true;
@@ -367,7 +384,7 @@ namespace Store_inventory_system.WinForms
             colStock.DataPropertyName = "StockQuantity";
             dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
             colStock.DefaultCellStyle = dataGridViewCellStyle4;
-            colStock.FillWeight = 15F;
+            colStock.FillWeight = 11F;
             colStock.HeaderText = "Stock";
             colStock.Name = "colStock";
             colStock.ReadOnly = true;
@@ -377,7 +394,7 @@ namespace Store_inventory_system.WinForms
             colReorder.DataPropertyName = "ReorderLevel";
             dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
             colReorder.DefaultCellStyle = dataGridViewCellStyle5;
-            colReorder.FillWeight = 15F;
+            colReorder.FillWeight = 11F;
             colReorder.HeaderText = "Reorder level";
             colReorder.Name = "colReorder";
             colReorder.ReadOnly = true;
@@ -1046,6 +1063,8 @@ namespace Store_inventory_system.WinForms
         private System.Windows.Forms.DataGridView gridProducts;
         private System.Windows.Forms.DataGridViewTextBoxColumn colId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCategory;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSupplier;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPrice;
         private System.Windows.Forms.DataGridViewTextBoxColumn colStock;
         private System.Windows.Forms.DataGridViewTextBoxColumn colReorder;
