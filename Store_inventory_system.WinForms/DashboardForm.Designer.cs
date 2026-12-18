@@ -20,6 +20,8 @@ namespace Store_inventory_system.WinForms
         {
             panelHeader = new System.Windows.Forms.Panel();
             lblTitle = new System.Windows.Forms.Label();
+            lblCurrency = new System.Windows.Forms.Label();
+            cmbCurrency = new System.Windows.Forms.ComboBox();
             btnRefresh = new System.Windows.Forms.Button();
             cardTotalProducts = new System.Windows.Forms.Panel();
             lblTotalProductsTitle = new System.Windows.Forms.Label();
@@ -30,6 +32,7 @@ namespace Store_inventory_system.WinForms
             cardTotalValue = new System.Windows.Forms.Panel();
             lblTotalValueTitle = new System.Windows.Forms.Label();
             lblTotalValueVal = new System.Windows.Forms.Label();
+            lblExchangeNote = new System.Windows.Forms.Label();
             cardLowStock = new System.Windows.Forms.Panel();
             lblLowStockTitle = new System.Windows.Forms.Label();
             lblLowStockVal = new System.Windows.Forms.Label();
@@ -52,6 +55,8 @@ namespace Store_inventory_system.WinForms
             // 
             panelHeader.BackColor = System.Drawing.Color.FromArgb(11, 79, 92);
             panelHeader.Controls.Add(lblTitle);
+            panelHeader.Controls.Add(lblCurrency);
+            panelHeader.Controls.Add(cmbCurrency);
             panelHeader.Controls.Add(btnRefresh);
             panelHeader.Dock = System.Windows.Forms.DockStyle.Top;
             panelHeader.Location = new System.Drawing.Point(0, 0);
@@ -69,6 +74,31 @@ namespace Store_inventory_system.WinForms
             lblTitle.Size = new System.Drawing.Size(230, 24);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Inventory Valuation Dashboard";
+            // 
+            // lblCurrency
+            // 
+            lblCurrency.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            lblCurrency.AutoSize = true;
+            lblCurrency.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            lblCurrency.ForeColor = System.Drawing.Color.FromArgb(184, 220, 226);
+            lblCurrency.Location = new System.Drawing.Point(378, 20);
+            lblCurrency.Name = "lblCurrency";
+            lblCurrency.Size = new System.Drawing.Size(55, 15);
+            lblCurrency.TabIndex = 2;
+            lblCurrency.Text = "Currency:";
+            // 
+            // cmbCurrency
+            // 
+            cmbCurrency.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            cmbCurrency.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cmbCurrency.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            cmbCurrency.FormattingEnabled = true;
+            cmbCurrency.Items.AddRange(new object[] { "PHP", "USD", "EUR", "JPY", "GBP" });
+            cmbCurrency.Location = new System.Drawing.Point(438, 16);
+            cmbCurrency.Name = "cmbCurrency";
+            cmbCurrency.Size = new System.Drawing.Size(80, 24);
+            cmbCurrency.TabIndex = 3;
+            cmbCurrency.SelectedIndexChanged += cmbCurrency_SelectedIndexChanged;
             // 
             // btnRefresh
             // 
@@ -154,6 +184,7 @@ namespace Store_inventory_system.WinForms
             cardTotalValue.BackColor = System.Drawing.Color.White;
             cardTotalValue.Controls.Add(lblTotalValueTitle);
             cardTotalValue.Controls.Add(lblTotalValueVal);
+            cardTotalValue.Controls.Add(lblExchangeNote);
             cardTotalValue.Location = new System.Drawing.Point(430, 76);
             cardTotalValue.Name = "cardTotalValue";
             cardTotalValue.Size = new System.Drawing.Size(190, 100);
@@ -172,13 +203,24 @@ namespace Store_inventory_system.WinForms
             // lblTotalValueVal
             // 
             lblTotalValueVal.AutoSize = true;
-            lblTotalValueVal.Font = new System.Drawing.Font("Segoe UI Semibold", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            lblTotalValueVal.Font = new System.Drawing.Font("Segoe UI Semibold", 17F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
             lblTotalValueVal.ForeColor = System.Drawing.Color.FromArgb(14, 124, 134);
-            lblTotalValueVal.Location = new System.Drawing.Point(14, 45);
+            lblTotalValueVal.Location = new System.Drawing.Point(14, 42);
             lblTotalValueVal.Name = "lblTotalValueVal";
-            lblTotalValueVal.Size = new System.Drawing.Size(74, 32);
+            lblTotalValueVal.Size = new System.Drawing.Size(74, 31);
             lblTotalValueVal.TabIndex = 1;
             lblTotalValueVal.Text = "₱0.00";
+            // 
+            // lblExchangeNote
+            // 
+            lblExchangeNote.AutoSize = true;
+            lblExchangeNote.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            lblExchangeNote.ForeColor = System.Drawing.Color.FromArgb(120, 130, 142);
+            lblExchangeNote.Location = new System.Drawing.Point(16, 76);
+            lblExchangeNote.Name = "lblExchangeNote";
+            lblExchangeNote.Size = new System.Drawing.Size(96, 12);
+            lblExchangeNote.TabIndex = 2;
+            lblExchangeNote.Text = "Base currency: PHP";
             // 
             // cardLowStock
             // 
@@ -314,6 +356,8 @@ namespace Store_inventory_system.WinForms
 
         private System.Windows.Forms.Panel panelHeader;
         private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Label lblCurrency;
+        private System.Windows.Forms.ComboBox cmbCurrency;
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.Panel cardTotalProducts;
         private System.Windows.Forms.Label lblTotalProductsTitle;
@@ -324,6 +368,7 @@ namespace Store_inventory_system.WinForms
         private System.Windows.Forms.Panel cardTotalValue;
         private System.Windows.Forms.Label lblTotalValueTitle;
         private System.Windows.Forms.Label lblTotalValueVal;
+        private System.Windows.Forms.Label lblExchangeNote;
         private System.Windows.Forms.Panel cardLowStock;
         private System.Windows.Forms.Label lblLowStockTitle;
         private System.Windows.Forms.Label lblLowStockVal;
