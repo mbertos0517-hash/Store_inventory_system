@@ -37,12 +37,19 @@ namespace Store_inventory_system.WinForms
                 return;
             }
 
-            // Show login screen first
-            using var loginForm = new LoginForm(authService);
-            if (loginForm.ShowDialog() != DialogResult.OK || loginForm.AuthenticatedUser is null)
-                return;
+            while (true)
+            {
+                // Show login screen first
+                using var loginForm = new LoginForm(authService);
+                if (loginForm.ShowDialog() != DialogResult.OK || loginForm.AuthenticatedUser is null)
+                    break;
 
-            Application.Run(new MainForm(service, loginForm.AuthenticatedUser));
+                using var mainForm = new MainForm(service, authService, loginForm.AuthenticatedUser);
+                Application.Run(mainForm);
+
+                if (!mainForm.IsLoggedOut)
+                    break;
+            }
         }
     }
 }

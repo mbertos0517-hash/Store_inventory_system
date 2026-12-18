@@ -36,7 +36,11 @@ namespace Store_inventory_system.WinForms
             panelHeader = new System.Windows.Forms.Panel();
             lblTitle = new System.Windows.Forms.Label();
             lblSubtitle = new System.Windows.Forms.Label();
+            btnLogout = new System.Windows.Forms.Button();
             btnDashboard = new System.Windows.Forms.Button();
+            btnUsers = new System.Windows.Forms.Button();
+            btnSuppliers = new System.Windows.Forms.Button();
+            btnCategories = new System.Windows.Forms.Button();
             panelContent = new System.Windows.Forms.Panel();
             panelMain = new System.Windows.Forms.Panel();
             panelToolbar = new System.Windows.Forms.Panel();
@@ -53,6 +57,8 @@ namespace Store_inventory_system.WinForms
             cmbFilterSupplier = new System.Windows.Forms.ComboBox();
             btnExpiringSoon = new System.Windows.Forms.Button();
             btnExportCsv = new System.Windows.Forms.Button();
+            lblSearch = new System.Windows.Forms.Label();
+            txtSearch = new System.Windows.Forms.TextBox();
             cardGrid = new System.Windows.Forms.Panel();
             gridProducts = new System.Windows.Forms.DataGridView();
             colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -111,7 +117,11 @@ namespace Store_inventory_system.WinForms
             // 
             panelHeader.Controls.Add(lblTitle);
             panelHeader.Controls.Add(lblSubtitle);
+            panelHeader.Controls.Add(btnLogout);
             panelHeader.Controls.Add(btnDashboard);
+            panelHeader.Controls.Add(btnUsers);
+            panelHeader.Controls.Add(btnSuppliers);
+            panelHeader.Controls.Add(btnCategories);
             panelHeader.BackColor = System.Drawing.Color.FromArgb(11, 79, 92);
             panelHeader.Dock = System.Windows.Forms.DockStyle.Top;
             panelHeader.Location = new System.Drawing.Point(0, 0);
@@ -141,6 +151,23 @@ namespace Store_inventory_system.WinForms
             lblSubtitle.TabIndex = 1;
             lblSubtitle.Text = "Track products and stock levels";
             // 
+            // btnLogout
+            // 
+            btnLogout.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnLogout.BackColor = System.Drawing.Color.FromArgb(180, 35, 24);
+            btnLogout.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnLogout.FlatAppearance.BorderSize = 0;
+            btnLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnLogout.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            btnLogout.ForeColor = System.Drawing.Color.White;
+            btnLogout.Location = new System.Drawing.Point(950, 16);
+            btnLogout.Name = "btnLogout";
+            btnLogout.Size = new System.Drawing.Size(90, 32);
+            btnLogout.TabIndex = 6;
+            btnLogout.Text = "Logout";
+            btnLogout.UseVisualStyleBackColor = false;
+            btnLogout.Click += btnLogout_Click;
+            // 
             // btnDashboard
             // 
             btnDashboard.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
@@ -150,13 +177,64 @@ namespace Store_inventory_system.WinForms
             btnDashboard.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             btnDashboard.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
             btnDashboard.ForeColor = System.Drawing.Color.FromArgb(11, 79, 92);
-            btnDashboard.Location = new System.Drawing.Point(920, 16);
+            btnDashboard.Location = new System.Drawing.Point(825, 16);
             btnDashboard.Name = "btnDashboard";
-            btnDashboard.Size = new System.Drawing.Size(120, 32);
+            btnDashboard.Size = new System.Drawing.Size(115, 32);
             btnDashboard.TabIndex = 2;
             btnDashboard.Text = "Dashboard";
             btnDashboard.UseVisualStyleBackColor = false;
             btnDashboard.Click += btnDashboard_Click;
+            // 
+            // btnUsers
+            // 
+            btnUsers.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnUsers.BackColor = System.Drawing.Color.White;
+            btnUsers.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnUsers.FlatAppearance.BorderSize = 0;
+            btnUsers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnUsers.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            btnUsers.ForeColor = System.Drawing.Color.FromArgb(11, 79, 92);
+            btnUsers.Location = new System.Drawing.Point(695, 16);
+            btnUsers.Name = "btnUsers";
+            btnUsers.Size = new System.Drawing.Size(120, 32);
+            btnUsers.TabIndex = 3;
+            btnUsers.Text = "Manage users";
+            btnUsers.UseVisualStyleBackColor = false;
+            btnUsers.Click += btnUsers_Click;
+            // 
+            // btnSuppliers
+            // 
+            btnSuppliers.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnSuppliers.BackColor = System.Drawing.Color.White;
+            btnSuppliers.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnSuppliers.FlatAppearance.BorderSize = 0;
+            btnSuppliers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnSuppliers.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            btnSuppliers.ForeColor = System.Drawing.Color.FromArgb(11, 79, 92);
+            btnSuppliers.Location = new System.Drawing.Point(580, 16);
+            btnSuppliers.Name = "btnSuppliers";
+            btnSuppliers.Size = new System.Drawing.Size(105, 32);
+            btnSuppliers.TabIndex = 4;
+            btnSuppliers.Text = "Suppliers";
+            btnSuppliers.UseVisualStyleBackColor = false;
+            btnSuppliers.Click += btnSuppliers_Click;
+            // 
+            // btnCategories
+            // 
+            btnCategories.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnCategories.BackColor = System.Drawing.Color.White;
+            btnCategories.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnCategories.FlatAppearance.BorderSize = 0;
+            btnCategories.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnCategories.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            btnCategories.ForeColor = System.Drawing.Color.FromArgb(11, 79, 92);
+            btnCategories.Location = new System.Drawing.Point(465, 16);
+            btnCategories.Name = "btnCategories";
+            btnCategories.Size = new System.Drawing.Size(105, 32);
+            btnCategories.TabIndex = 5;
+            btnCategories.Text = "Categories";
+            btnCategories.UseVisualStyleBackColor = false;
+            btnCategories.Click += btnCategories_Click;
             // 
             // panelContent
             // 
@@ -194,10 +272,12 @@ namespace Store_inventory_system.WinForms
             panelToolbar.Controls.Add(cmbFilterSupplier);
             panelToolbar.Controls.Add(btnExpiringSoon);
             panelToolbar.Controls.Add(btnExportCsv);
+            panelToolbar.Controls.Add(lblSearch);
+            panelToolbar.Controls.Add(txtSearch);
             panelToolbar.Dock = System.Windows.Forms.DockStyle.Top;
             panelToolbar.Location = new System.Drawing.Point(0, 0);
             panelToolbar.Name = "panelToolbar";
-            panelToolbar.Size = new System.Drawing.Size(688, 88);
+            panelToolbar.Size = new System.Drawing.Size(688, 126);
             panelToolbar.TabIndex = 1;
             // 
             // cardGrid
@@ -205,9 +285,9 @@ namespace Store_inventory_system.WinForms
             cardGrid.Controls.Add(gridProducts);
             cardGrid.BackColor = System.Drawing.Color.White;
             cardGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            cardGrid.Location = new System.Drawing.Point(0, 88);
+            cardGrid.Location = new System.Drawing.Point(0, 126);
             cardGrid.Name = "cardGrid";
-            cardGrid.Size = new System.Drawing.Size(688, 494);
+            cardGrid.Size = new System.Drawing.Size(688, 456);
             cardGrid.TabIndex = 0;
             // 
             // gridProducts
@@ -250,7 +330,7 @@ namespace Store_inventory_system.WinForms
             gridProducts.RowHeadersVisible = false;
             gridProducts.RowTemplate.Height = 36;
             gridProducts.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            gridProducts.Size = new System.Drawing.Size(688, 494);
+            gridProducts.Size = new System.Drawing.Size(688, 456);
             gridProducts.TabIndex = 0;
             gridProducts.DataBindingComplete += gridProducts_DataBindingComplete;
             gridProducts.SelectionChanged += gridProducts_SelectionChanged;
@@ -529,6 +609,28 @@ namespace Store_inventory_system.WinForms
             btnExpiringSoon.Text = "Expiring soon";
             btnExpiringSoon.UseVisualStyleBackColor = false;
             btnExpiringSoon.Click += btnExpiringSoon_Click;
+            // 
+            // lblSearch
+            // 
+            lblSearch.AutoSize = true;
+            lblSearch.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
+            lblSearch.ForeColor = System.Drawing.Color.FromArgb(91, 102, 114);
+            lblSearch.Location = new System.Drawing.Point(2, 95);
+            lblSearch.Name = "lblSearch";
+            lblSearch.Size = new System.Drawing.Size(42, 15);
+            lblSearch.TabIndex = 13;
+            lblSearch.Text = "Search";
+            // 
+            // txtSearch
+            // 
+            txtSearch.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            txtSearch.Location = new System.Drawing.Point(62, 91);
+            txtSearch.Name = "txtSearch";
+            txtSearch.PlaceholderText = "Type product name...";
+            txtSearch.Size = new System.Drawing.Size(626, 24);
+            txtSearch.TabIndex = 14;
+            txtSearch.TextChanged += txtSearch_TextChanged;
             // 
             // lblDetailsTitle
             // 
@@ -917,7 +1019,11 @@ namespace Store_inventory_system.WinForms
         private System.Windows.Forms.Panel panelHeader;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblSubtitle;
+        private System.Windows.Forms.Button btnLogout;
         private System.Windows.Forms.Button btnDashboard;
+        private System.Windows.Forms.Button btnUsers;
+        private System.Windows.Forms.Button btnSuppliers;
+        private System.Windows.Forms.Button btnCategories;
         private System.Windows.Forms.Panel panelContent;
         private System.Windows.Forms.Panel panelMain;
         private System.Windows.Forms.Panel panelToolbar;
@@ -934,6 +1040,8 @@ namespace Store_inventory_system.WinForms
         private System.Windows.Forms.ComboBox cmbFilterSupplier;
         private System.Windows.Forms.Button btnExpiringSoon;
         private System.Windows.Forms.Button btnExportCsv;
+        private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Panel cardGrid;
         private System.Windows.Forms.DataGridView gridProducts;
         private System.Windows.Forms.DataGridViewTextBoxColumn colId;

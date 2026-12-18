@@ -7,6 +7,7 @@ namespace Store_inventory_system.WinForms
     public partial class MainForm : Form
     {
         private readonly IInventoryService _service = null!;
+        private readonly IAuthService _authService = null!;
         private readonly User? _currentUser;
 
         private static readonly Color OutOfStockColor = Color.FromArgb(255, 199, 199);
@@ -16,26 +17,20 @@ namespace Store_inventory_system.WinForms
 
         private bool _loading;
         private bool _expiringOnly;
+        public bool IsLoggedOut { get; private set; }
 
         public MainForm()
         {
             InitializeComponent();
         }
 
-        public MainForm(IInventoryService service, User? currentUser = null) : this()
+        public MainForm(IInventoryService service, IAuthService authService, User? currentUser = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
+            _authService = authService ?? throw new ArgumentNullException(nameof(authService));
             _currentUser = currentUser;
 
-            if (_currentUser is not null)
-            {
-                Text = $"Store Inventory System ({_currentUser.Username} - {_currentUser.Role})";
-                if (_currentUser.Role == UserRole.Staff)
-                {
-                    btnDelete.Enabled = false;
-                    btnExportCsv.Enabled = false;
-                }
-            }
+            ApplyRolePermissions();
 
             gridProducts.AutoGenerateColumns = false;
             foreach (var column in new[] { colPrice, colStock, colReorder })
@@ -43,6 +38,77 @@ namespace Store_inventory_system.WinForms
 
             cboReason.SelectedIndex = 0;
 
+            LoadLookups();
+            RefreshGrid();
+        }
+
+        private void ApplyRolePermissions()
+        {
+            if (_currentUser is null) return;
+
+            Text = $"Store Inventory System ({_currentUser.Username} - {_currentUser.Role})";
+            bool isAdmin = _currentUser.Role == UserRole.Admin;
+
+            btnUsers.Visible = isAdmin;
+            btnCategories.Visible = isAdmin;
+            btnSuppliers.Visible = isAdmin;
+            btnDelete.Enabled = isAdmin;
+            btnExportCsv.Enabled = isAdmin;
+            btnAdd.Enabled = isAdmin;
+            btnUpdate.Enabled = isAdmin;
+        }
+
+        private void btnLogout_Click(object? sender, EventArgs e)
+        {
+            var answer = MessageBox.Show(
+                "Log out and return to the login screen?",
+                "Confirm logout", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+
+            IsLoggedOut = true;
+            try { _service.SaveChanges(); } catch { }
+            Close();
+        }
+
+        private void btnUsers_Click(object? sender, EventArgs e)
+        {
+            if (!_authService.IsAdmin)
+            {
+                MessageBox.Show("Only Admin users can manage accounts.", "Access Denied",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using var usersForm = new UsersForm(_authService);
+            usersForm.ShowDialog(this);
+        }
+
+        private void btnCategories_Click(object? sender, EventArgs e)
+        {
+            if (!_authService.IsAdmin)
+            {
+                MessageBox.Show("Only Admin users can manage categories.", "Access Denied",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using var form = new CategoriesForm(_service);
+            form.ShowDialog(this);
+            LoadLookups();
+            RefreshGrid();
+        }
+
+        private void btnSuppliers_Click(object? sender, EventArgs e)
+        {
+            if (!_authService.IsAdmin)
+            {
+                MessageBox.Show("Only Admin users can manage suppliers.", "Access Denied",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using var form = new SuppliersForm(_service);
+            form.ShowDialog(this);
             LoadLookups();
             RefreshGrid();
         }
@@ -57,6 +123,7 @@ namespace Store_inventory_system.WinForms
         private void btnRefresh_Click(object? sender, EventArgs e)
         {
             _expiringOnly = false;
+            txtSearch.Clear();
             RefreshGrid();
         }
 
@@ -76,6 +143,11 @@ namespace Store_inventory_system.WinForms
         }
 
         private void chkLowOnly_CheckedChanged(object? sender, EventArgs e) => RefreshGrid();
+
+        private void txtSearch_TextChanged(object? sender, EventArgs e)
+        {
+            if (!_loading) RefreshGrid();
+        }
 
         private void cmbFilterCategory_SelectedIndexChanged(object? sender, EventArgs e)
         {
@@ -265,11 +337,14 @@ namespace Store_inventory_system.WinForms
 
                 int? categoryId = GetComboId(cmbFilterCategory);
                 int? supplierId = GetComboId(cmbFilterSupplier);
+                string search = txtSearch.Text.Trim();
 
                 if (categoryId.HasValue)
                     source = source.Where(p => p.CategoryId == categoryId.Value);
                 if (supplierId.HasValue)
                     source = source.Where(p => p.SupplierId == supplierId.Value);
+                if (!string.IsNullOrEmpty(search))
+                    source = source.Where(p => p.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
 
                 var products = source.ToList();
 

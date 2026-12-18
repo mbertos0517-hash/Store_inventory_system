@@ -73,5 +73,37 @@ namespace Store_inventory_system.DLL.Repositories
             user.Id = Convert.ToInt32(command.LastInsertedId);
             return user;
         }
+
+        public void UpdateRole(int userId, UserRole role)
+        {
+            using var connection = new MySqlConnection(_connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE Users SET Role = @role WHERE Id = @id;";
+            command.Parameters.AddWithValue("@role", role.ToString());
+            command.Parameters.AddWithValue("@id", userId);
+            command.ExecuteNonQuery();
+        }
+
+        public void ResetPassword(int userId, string passwordHash)
+        {
+            using var connection = new MySqlConnection(_connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE Users SET PasswordHash = @hash WHERE Id = @id;";
+            command.Parameters.AddWithValue("@hash", passwordHash);
+            command.Parameters.AddWithValue("@id", userId);
+            command.ExecuteNonQuery();
+        }
+
+        public void Delete(int userId)
+        {
+            using var connection = new MySqlConnection(_connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM Users WHERE Id = @id;";
+            command.Parameters.AddWithValue("@id", userId);
+            command.ExecuteNonQuery();
+        }
     }
 }
